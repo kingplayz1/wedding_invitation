@@ -12,9 +12,22 @@ View your app in AI Studio: https://ai.studio/apps/bc322318-cd01-484a-a67c-c4161
 
 **Prerequisites:**  Node.js
 
-
 1. Install dependencies:
    `npm install`
 2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
 3. Run the app:
    `npm run dev`
+
+## ⚠️ npm Peer Dependency Fix
+
+If you encounter `ERESOLVE` errors during `npm install`, run:
+
+```
+npm install --legacy-peer-deps
+```
+
+This accepts the version mismatches between:
+- `typescript@7.1.2` and `@typescript-eslint/utils@8.77.0`
+- `esbuild@0.25.12` and `vite@8.4.6`
+
+The website runs successfully after this fix.
