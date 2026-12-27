@@ -1,0 +1,6 @@
+{
+  "name": "Anita & Atul — Royal Wedding Invitation",
+  "description": "Wedding invitation, personalized family schedule, Google Maps venue directions, and host dashboard for Anita & Atul (31 January 2027).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

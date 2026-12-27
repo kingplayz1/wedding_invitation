@@ -1,0 +1,222 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'bhaktaprince008@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 2 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidLanguage(lang) {
+      return lang in ['en', 'hi', 'gu'];
+    }
+
+    function isValidColorScheme(scheme) {
+      return scheme in ['ivory-gold', 'royal-maroon', 'emerald-sand', 'midnight-gold'];
+    }
+
+    function isValidFontPreset(preset) {
+      return preset in ['royal-serif', 'classic-heritage', 'modern-editorial'];
+    }
+
+    function isValidBackgroundPattern(pattern) {
+      return pattern in ['palace-arch', 'lotus-mandala', 'silk-linen'];
+    }
+
+    function isValidEventList(events) {
+      return events is list &&
+        events.size() <= 10 &&
+        (events.size() == 0 || (events[0] is string && events[0].size() <= 40));
+    }
+
+    function isValidWeddingSettings(data) {
+      return data.keys().hasAll([
+          'weddingHashtag',
+          'defaultLanguage',
+          'colorScheme',
+          'fontPreset',
+          'backgroundPattern',
+          'welcomeBanner',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'weddingHashtag',
+          'defaultLanguage',
+          'colorScheme',
+          'fontPreset',
+          'backgroundPattern',
+          'welcomeBanner',
+          'customAudioUrl',
+          'updatedAt'
+        ]) &&
+        data.weddingHashtag is string && data.weddingHashtag.size() <= 60 &&
+        isValidLanguage(data.defaultLanguage) &&
+        isValidColorScheme(data.colorScheme) &&
+        isValidFontPreset(data.fontPreset) &&
+        isValidBackgroundPattern(data.backgroundPattern) &&
+        data.welcomeBanner is string && data.welcomeBanner.size() <= 300 &&
+        (!('customAudioUrl' in data) || (data.customAudioUrl is string && data.customAudioUrl.size() <= 500)) &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidInvitation(data) {
+      return data.keys().hasAll([
+          'inviteId',
+          'familyName',
+          'guestNames',
+          'side',
+          'welcomeMessage',
+          'familyMessage',
+          'language',
+          'colorScheme',
+          'fontPreset',
+          'backgroundPattern',
+          'weddingHashtag',
+          'invitedEvents',
+          'maxGuests',
+          'rsvpStatus',
+          'attendingCount',
+          'attendingEvents',
+          'dietaryNotes',
+          'guestMessage',
+          'checkedIn',
+          'checkedInCount',
+          'isSelfRsvp',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'inviteId',
+          'familyName',
+          'guestNames',
+          'side',
+          'welcomeMessage',
+          'familyMessage',
+          'language',
+          'colorScheme',
+          'fontPreset',
+          'backgroundPattern',
+          'weddingHashtag',
+          'invitedEvents',
+          'maxGuests',
+          'rsvpStatus',
+          'attendingCount',
+          'attendingEvents',
+          'dietaryNotes',
+          'guestMessage',
+          'checkedIn',
+          'checkedInCount',
+          'checkedInAt',
+          'isSelfRsvp',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.inviteId) &&
+        data.familyName is string && data.familyName.size() >= 1 && data.familyName.size() <= 120 &&
+        data.guestNames is string && data.guestNames.size() >= 1 && data.guestNames.size() <= 200 &&
+        data.side in ['bride', 'groom', 'both'] &&
+        data.welcomeMessage is string && data.welcomeMessage.size() <= 400 &&
+        data.familyMessage is string && data.familyMessage.size() <= 600 &&
+        isValidLanguage(data.language) &&
+        isValidColorScheme(data.colorScheme) &&
+        isValidFontPreset(data.fontPreset) &&
+        isValidBackgroundPattern(data.backgroundPattern) &&
+        data.weddingHashtag is string && data.weddingHashtag.size() <= 60 &&
+        isValidEventList(data.invitedEvents) &&
+        data.maxGuests is number && data.maxGuests >= 1 && data.maxGuests <= 20 &&
+        data.rsvpStatus in ['pending', 'confirmed', 'declined'] &&
+        data.attendingCount is number && data.attendingCount >= 0 && data.attendingCount <= 20 &&
+        isValidEventList(data.attendingEvents) &&
+        data.dietaryNotes is string && data.dietaryNotes.size() <= 200 &&
+        data.guestMessage is string && data.guestMessage.size() <= 500 &&
+        data.checkedIn is bool &&
+        data.checkedInCount is number && data.checkedInCount >= 0 && data.checkedInCount <= 20 &&
+        (!('checkedInAt' in data) || (data.checkedInAt is string && data.checkedInAt.size() <= 64)) &&
+        data.isSelfRsvp is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'createdAt']) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.createdAt == request.time;
+    }
+
+    match /weddingSettings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(settingId) && isValidWeddingSettings(incoming());
+      allow delete: if false;
+    }
+
+    match /invitations/{inviteId} {
+      allow get: if isValidId(inviteId);
+      allow list: if isAdmin();
+      allow create: if isValidId(inviteId) &&
+        isValidInvitation(incoming()) &&
+        incoming().inviteId == inviteId &&
+        incoming().createdAt == request.time && (
+          isAdmin() || (
+            incoming().isSelfRsvp == true &&
+            incoming().checkedIn == false &&
+            incoming().checkedInCount == 0 &&
+            !('checkedInAt' in incoming()) &&
+            incoming().rsvpStatus in ['confirmed', 'declined']
+          )
+        );
+      allow update: if isValidId(inviteId) &&
+        isValidInvitation(incoming()) &&
+        incoming().inviteId == existing().inviteId &&
+        incoming().createdAt == existing().createdAt && (
+          isAdmin() || (
+            existing().checkedIn == false &&
+            incoming().rsvpStatus in ['confirmed', 'declined'] &&
+            incoming().attendingCount <= existing().maxGuests &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'rsvpStatus',
+              'attendingCount',
+              'attendingEvents',
+              'dietaryNotes',
+              'guestMessage',
+              'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(inviteId);
+    }
+
+    match /admins/{uid} {
+      allow get: if isAdmin() && isValidId(uid);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(uid) && isValidAdminUser(incoming());
+      allow update, delete: if false;
+    }
+  }
+}
