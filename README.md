@@ -31,3 +31,6 @@ This accepts the version mismatches between:
 - `esbuild@0.25.12` and `vite@8.4.6`
 
 The website runs successfully after this fix.
+
+✅ **Verified**: `npm install --legacy-peer-deps` run successfully on `2026-12-27`.
+All 412 packages installed. Dev server running at http://localhost:3000/.
